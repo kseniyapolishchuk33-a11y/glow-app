@@ -1,1 +1,930 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>friendship streak</title>
 
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #fffaf7;
+      color: #171717;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .screen {
+      width: 100%;
+      max-width: 430px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .loading {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .loading-fire {
+      font-size: 70px;
+      animation: firePulse 1s infinite alternate;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      color: #777;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
+    .title {
+      font-size: 30px;
+      font-weight: 800;
+      margin: 45px 0 10px;
+    }
+
+    .input {
+      width: 100%;
+      border: 2px solid #eee;
+      border-radius: 18px;
+      padding: 16px;
+      outline: none;
+      background: white;
+      margin-top: 24px;
+    }
+
+    .input:focus {
+      border-color: #ff9c45;
+    }
+
+    .button {
+      width: 100%;
+      border: 0;
+      border-radius: 18px;
+      padding: 17px;
+      margin-top: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #ff9c45;
+      color: white;
+    }
+
+    .button.secondary {
+      background: #f1f1f1;
+      color: #222;
+    }
+
+    .invite-card {
+      background: white;
+      border-radius: 24px;
+      padding: 24px;
+      margin-top: 35px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.06);
+      text-align: center;
+    }
+
+    .invite-fire {
+      font-size: 70px;
+      margin-bottom: 10px;
+    }
+
+    .invite-name {
+      font-size: 25px;
+      font-weight: 800;
+    }
+
+    .home-header {
+      margin-top: 20px;
+    }
+
+    .home-title {
+      font-size: 30px;
+      font-weight: 800;
+    }
+
+    .home-nick {
+      color: #ff8a32;
+    }
+
+    .empty {
+      margin-top: 30px;
+      padding: 30px 20px;
+      border-radius: 24px;
+      background: white;
+      text-align: center;
+      color: #777;
+    }
+
+    .fire-big {
+      font-size: 90px;
+      margin: 15px 0;
+    }
+
+    .streak {
+      font-size: 36px;
+      font-weight: 800;
+    }
+
+    .info {
+      margin-top: 10px;
+      color: #777;
+    }
+
+    @keyframes firePulse {
+      from {
+        transform: scale(1);
+      }
+      to {
+        transform: scale(1.08);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="loading" class="loading">
+    <div class="loading-fire">🔥</div>
+    <div class="logo">friendship streak</div>
+  </div>
+
+  <main id="app" class="app hidden">
+
+    <!-- РЕГИСТРАЦИЯ -->
+    <section id="registerScreen" class="screen hidden">
+      <div class="logo">friendship streak</div>
+
+      <h1 class="title">привет!</h1>
+
+      <div class="subtitle">
+        как тебя называть?
+      </div>
+
+      <input
+        id="nicknameInput"
+        class="input"
+        type="text"
+        maxlength="20"
+        placeholder="введи свой ник"
+        autocomplete="off"
+      >
+
+      <button id="registerButton" class="button">
+        продолжить
+      </button>
+    </section>
+
+
+    <!-- ПРИГЛАШЕНИЕ -->
+    <section id="inviteScreen" class="screen hidden">
+
+      <div class="invite-card">
+
+        <div class="invite-fire">🔥</div>
+
+        <div class="invite-name" id="inviterName">
+          кто-то
+        </div>
+
+        <p class="subtitle">
+          пригласил тебя растить огонёк вместе
+        </p>
+
+        <button id="acceptInviteButton" class="button">
+          🔥 зажечь вместе
+        </button>
+
+        <button id="declineInviteButton" class="button secondary">
+          нет, спасибо
+        </button>
+
+      </div>
+
+    </section>
+
+
+    <!-- ГЛАВНЫЙ ЭКРАН -->
+    <section id="homeScreen" class="screen hidden">
+
+      <div class="home-header">
+        <div class="home-title">
+          привет, <span id="homeNickname" class="home-nick"></span>
+        </div>
+
+        <div class="subtitle">
+          твои огоньки
+        </div>
+      </div>
+
+      <div id="streaksContainer"></div>
+
+      <button id="inviteButton" class="button">
+        🔥 пригласить друга
+      </button>
+
+    </section>
+
+
+    <!-- ЭКРАН ОГОНЬКА -->
+    <section id="streakScreen" class="screen hidden">
+
+      <button id="backButton" class="button secondary">
+        ← назад
+      </button>
+
+      <div class="invite-card">
+
+        <div class="fire-big">🔥</div>
+
+        <div id="streakDays" class="streak">
+          0 дней
+        </div>
+
+        <div id="streakPhrase" class="info">
+          спасай огонёк
+        </div>
+
+        <button id="supportButton" class="button">
+          🔥 спасай огонёк
+        </button>
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <script>
+
+    const tg = window.Telegram && window.Telegram.WebApp
+      ? window.Telegram.WebApp
+      : null;
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+
+    /*
+      ДАННЫЕ ПОЛЬЗОВАТЕЛЯ
+    */
+
+    let telegramUser = null;
+
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+      telegramUser = tg.initDataUnsafe.user;
+    }
+
+
+    /*
+      УНИКАЛЬНЫЙ ID ПОЛЬЗОВАТЕЛЯ
+
+      Пока используем Telegram ID.
+      Для теста вне Telegram будет создан временный ID.
+    */
+
+    const userId =
+      telegramUser?.id?.toString() ||
+      localStorage.getItem("demo_user_id") ||
+      ("demo_" + Math.random().toString(36).slice(2));
+
+    localStorage.setItem("demo_user_id", userId);
+
+
+    /*
+      ПОЛУЧАЕМ ПАРАМЕТР ПРИГЛАШЕНИЯ
+
+      Telegram Mini App передаёт его через start_param.
+    */
+
+    let startParam = "";
+
+    if (tg && tg.initDataUnsafe) {
+      startParam = tg.initDataUnsafe.start_param || "";
+    }
+
+    /*
+      Дополнительная проверка URL.
+    */
+
+    const urlParams = new URLSearchParams(window.location.search);
+
+    if (!startParam) {
+      startParam = urlParams.get("startapp") || "";
+    }
+
+
+    /*
+      ЭЛЕМЕНТЫ
+    */
+
+    const loading = document.getElementById("loading");
+    const app = document.getElementById("app");
+
+    const registerScreen =
+      document.getElementById("registerScreen");
+
+    const inviteScreen =
+      document.getElementById("inviteScreen");
+
+    const homeScreen =
+      document.getElementById("homeScreen");
+
+    const streakScreen =
+      document.getElementById("streakScreen");
+
+    const nicknameInput =
+      document.getElementById("nicknameInput");
+
+    const registerButton =
+      document.getElementById("registerButton");
+
+    const homeNickname =
+      document.getElementById("homeNickname");
+
+    const inviterName =
+      document.getElementById("inviterName");
+
+    const streaksContainer =
+      document.getElementById("streaksContainer");
+
+
+    /*
+      ПРОСТАЯ НАВИГАЦИЯ
+    */
+
+    function hideAllScreens() {
+      registerScreen.classList.add("hidden");
+      inviteScreen.classList.add("hidden");
+      homeScreen.classList.add("hidden");
+      streakScreen.classList.add("hidden");
+    }
+
+    function showScreen(screen) {
+      hideAllScreens();
+      screen.classList.remove("hidden");
+    }
+
+
+    /*
+      ДАННЫЕ ПОЛЬЗОВАТЕЛЯ
+    */
+
+    function getUserData() {
+
+      const data = localStorage.getItem("friendship_streak_user");
+
+      if (!data) return null;
+
+      try {
+        return JSON.parse(data);
+      } catch {
+        return null;
+      }
+    }
+
+
+    function saveUserData(data) {
+      localStorage.setItem(
+        "friendship_streak_user",
+        JSON.stringify(data)
+      );
+    }
+
+
+    /*
+      ПОЛУЧАЕМ NICK
+    */
+
+    function getNickname() {
+
+      const data = getUserData();
+
+      return data ? data.nickname : null;
+    }
+
+
+    /*
+      РЕГИСТРАЦИЯ
+    */
+
+    registerButton.addEventListener("click", () => {
+
+      const nickname =
+        nicknameInput.value.trim();
+
+      if (!nickname) {
+        nicknameInput.focus();
+        return;
+      }
+
+      if (nickname.length < 2) {
+        alert("ник должен быть хотя бы из 2 символов");
+        return;
+      }
+
+      const userData = {
+        id: userId,
+        nickname: nickname,
+        createdAt: Date.now()
+      };
+
+      saveUserData(userData);
+
+      /*
+        Если пользователь пришёл по приглашению,
+        после регистрации показываем приглашение.
+      */
+
+      if (startParam.startsWith("invite_")) {
+
+        const inviterId =
+          startParam.replace("invite_", "");
+
+        localStorage.setItem(
+          "pending_inviter",
+          inviterId
+        );
+
+        /*
+          В этой первой версии имя пригласившего
+          пока неизвестно без базы данных.
+        */
+
+        inviterName.textContent =
+          "твой друг";
+
+        showScreen(inviteScreen);
+
+      } else {
+
+        showHome();
+
+      }
+
+    });
+
+
+    /*
+      ГЛАВНЫЙ ЭКРАН
+    */
+
+    function showHome() {
+
+      const user = getUserData();
+
+      if (!user) {
+        showScreen(registerScreen);
+        return;
+      }
+
+      homeNickname.textContent =
+        user.nickname;
+
+      renderStreaks();
+
+      showScreen(homeScreen);
+    }
+
+
+    /*
+      ПОКА В ПЕРВОЙ ВЕРСИИ
+      СОЗДАЁМ ЛОКАЛЬНЫЙ СПИСОК ОГОНЬКОВ
+    */
+
+    function renderStreaks() {
+
+      const streaks =
+        JSON.parse(
+          localStorage.getItem("friendship_streaks") || "[]"
+        );
+
+      streaksContainer.innerHTML = "";
+
+      if (streaks.length === 0) {
+
+        streaksContainer.innerHTML = `
+          <div class="empty">
+            <div style="font-size:55px">🔥</div>
+            <div style="font-weight:700;color:#222">
+              пока здесь пусто
+            </div>
+            <div style="margin-top:8px">
+              пригласи друга и зажгите первый огонёк
+            </div>
+          </div>
+        `;
+
+        return;
+      }
+
+      streaks.forEach((streak, index) => {
+
+        const card =
+          document.createElement("button");
+
+        card.className = "button secondary";
+
+        card.style.textAlign = "left";
+
+        card.innerHTML =
+          `🔥 ${streak.name} · ${streak.days} дней`;
+
+        card.onclick = () => {
+          openStreak(index);
+        };
+
+        streaksContainer.appendChild(card);
+
+      });
+
+    }
+
+
+    /*
+      ПРИГЛАСИТЬ ДРУГА
+    */
+
+    document
+      .getElementById("inviteButton")
+      .addEventListener("click", async () => {
+
+        const inviteCode =
+          "invite_" + userId;
+
+        const inviteLink =
+          "https://t.me/fyrie_bot/glow?startapp=" +
+          encodeURIComponent(inviteCode);
+
+        const shareText =
+          "🔥 давай растить огонёк вместе в friendship streak!";
+
+        /*
+          Telegram Mini App может использовать
+          нативное окно обмена, если оно доступно.
+        */
+
+        const shareUrl =
+          "https://t.me/share/url?url=" +
+          encodeURIComponent(inviteLink) +
+          "&text=" +
+          encodeURIComponent(shareText);
+
+        if (tg && tg.openTelegramLink) {
+
+          tg.openTelegramLink(shareUrl);
+
+        } else {
+
+          try {
+
+            await navigator.clipboard.writeText(inviteLink);
+
+            alert(
+              "ссылка скопирована! отправь её другу 🔥"
+            );
+
+          } catch {
+
+            prompt(
+              "скопируй свою ссылку:",
+              inviteLink
+            );
+
+          }
+
+        }
+
+      });
+
+
+    /*
+      ПРИНЯТЬ ПРИГЛАШЕНИЕ
+    */
+
+    document
+      .getElementById("acceptInviteButton")
+      .addEventListener("click", () => {
+
+        const inviterId =
+          localStorage.getItem("pending_inviter");
+
+        const user =
+          getUserData();
+
+        if (!user) return;
+
+        /*
+          Пока сохраняем локально.
+          На следующем этапе это уйдёт в базу.
+        */
+
+        const streaks =
+          JSON.parse(
+            localStorage.getItem("friendship_streaks") || "[]"
+          );
+
+        streaks.push({
+          id: inviterId || "unknown",
+          name: "друг",
+          days: 0,
+          supportedToday: false
+        });
+
+        localStorage.setItem(
+          "friendship_streaks",
+          JSON.stringify(streaks)
+        );
+
+        localStorage.removeItem(
+          "pending_inviter"
+        );
+
+        showHome();
+
+      });
+
+
+    /*
+      ОТКАЗ ОТ ПРИГЛАШЕНИЯ
+    */
+
+    document
+      .getElementById("declineInviteButton")
+      .addEventListener("click", () => {
+
+        localStorage.removeItem(
+          "pending_inviter"
+        );
+
+        showHome();
+
+      });
+
+
+    /*
+      ОТКРЫТЬ ОГОНЁК
+    */
+
+    let currentStreakIndex = null;
+
+    function openStreak(index) {
+
+      const streaks =
+        JSON.parse(
+          localStorage.getItem("friendship_streaks") || "[]"
+        );
+
+      const streak = streaks[index];
+
+      if (!streak) return;
+
+      currentStreakIndex = index;
+
+      document.getElementById("streakDays")
+        .textContent =
+        streak.days + " дней";
+
+      document.getElementById("supportButton")
+        .textContent =
+        streak.supportedToday
+          ? "✓ огонёк поддержан"
+          : "🔥 " + getDailyPhrase();
+
+      showScreen(streakScreen);
+
+    }
+
+
+    /*
+      ФРАЗЫ
+    */
+
+    const phrases = [
+
+      "спасай огонёк",
+      "огонёк",
+      "67",
+      "гугугага ты какашка",
+      "SLAYY",
+      "подкинь дров",
+      "я хочу жить",
+      "ПЖ НЕ ДАЙ МНЕ ПОГАСНУТЬ",
+      "БЫСТРА НАЖЫМАЙ",
+      "я горячий",
+      "смотри не обожгись",
+      "я крутой",
+      "шо ты чепух",
+      "лабубубу",
+      "привет детка",
+      "Тун Тун сахур",
+      "микробики",
+      "иди нахуй",
+      "О НЕТ Я ЩАС ПОГАСНУ",
+      "я люблю кпоп",
+      "черемша",
+      "не дай мне погаснуть!!",
+      "я не хочу умирать",
+      "я ваш бейби",
+      "купите мне норм одежду",
+      "мне холодно",
+      "я легенда",
+      "пожалуйста",
+      "где мои 100 дней",
+      "не беси меня я погасну",
+      "я требую дров",
+      "ещё один день, детка",
+      "я ЖИВ",
+      "я гей",
+      "дрова где",
+      "АУ",
+      "я на бомжа похож",
+      "пук",
+      "hi bitch",
+      "скиньтесь мне на гроб",
+      "я походу умираю",
+      "ХИХИ",
+      "прпр",
+      "дрысясися",
+      "где мой батя",
+      "я хочу кушать",
+      "ода",
+      "го анимешеться",
+      "охае!!🥹",
+      "говно",
+      "жопа",
+      "скибиди туалет"
+
+    ];
+
+
+    /*
+      ОДНА ФРАЗА НА ДЕНЬ
+    */
+
+    function getDailyPhrase() {
+
+      const today =
+        new Date().toISOString().slice(0, 10);
+
+      const saved =
+        localStorage.getItem(
+          "friendship_streak_phrase"
+        );
+
+      if (saved) {
+
+        const data =
+          JSON.parse(saved);
+
+        if (data.date === today) {
+          return data.phrase;
+        }
+
+      }
+
+      const phrase =
+        phrases[
+          Math.floor(
+            Math.random() * phrases.length
+          )
+        ];
+
+      localStorage.setItem(
+        "friendship_streak_phrase",
+        JSON.stringify({
+          date: today,
+          phrase: phrase
+        })
+      );
+
+      return phrase;
+
+    }
+
+
+    /*
+      ПОДДЕРЖАТЬ ОГОНЁК
+    */
+
+    document
+      .getElementById("supportButton")
+      .addEventListener("click", () => {
+
+        const streaks =
+          JSON.parse(
+            localStorage.getItem("friendship_streaks") || "[]"
+          );
+
+        const streak =
+          streaks[currentStreakIndex];
+
+        if (!streak) return;
+
+        if (streak.supportedToday) {
+          return;
+        }
+
+        streak.supportedToday = true;
+
+        localStorage.setItem(
+          "friendship_streaks",
+          JSON.stringify(streaks)
+        );
+
+        document.getElementById("supportButton")
+          .textContent =
+          "✓ огонёк поддержан";
+
+      });
+
+
+    /*
+      НАЗАД
+    */
+
+    document
+      .getElementById("backButton")
+      .addEventListener("click", () => {
+
+        showHome();
+
+      });
+
+
+    /*
+      ЗАПУСК
+    */
+
+    setTimeout(() => {
+
+      loading.classList.add("hidden");
+      app.classList.remove("hidden");
+
+      const user =
+        getUserData();
+
+      /*
+        Если пользователь новый —
+        показываем регистрацию.
+      */
+
+      if (!user) {
+
+        showScreen(registerScreen);
+
+        /*
+          Если он пришёл по приглашению,
+          после ввода ника увидит приглашение.
+        */
+
+      } else {
+
+        /*
+          Уже зарегистрирован —
+          сразу главный экран.
+        */
+
+        showHome();
+
+      }
+
+    }, 1000);
+
+  </script>
+
+</body>
+          </html>
